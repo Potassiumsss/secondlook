@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SecondLook</title>
+<title>{{ result.heading ~ " - " if result }}SecondLook</title>
+<meta name="description" content="Check a suspicious message before you click, reply or pay.">
 <link rel="icon" href="{{ url_for('static', filename='icon.svg') }}">
 <style>
   @font-face { font-family: Atkinson; src: url("{{ url_for('static', filename='atkinson-400.woff2') }}"); font-display: swap; }
@@ -24,8 +25,20 @@
   textarea { display: block; margin-bottom: 1.5rem; padding: 1rem; border: 2px solid #1d1a16; border-radius: 1.25rem 1.25rem 1.25rem 0; background: #fff; resize: vertical; }
   input { padding: .75rem; border: 2px dashed #6b6459; border-radius: .75rem; }
   ::file-selector-button { margin-right: .75rem; padding: .4rem 1rem; border: 2px solid #1d1a16; border-radius: .5rem; background: #fff; color: inherit; font: inherit; cursor: pointer; }
-  button { margin-top: 1.5rem; padding: 1rem; border: 0; border-radius: .75rem; background: #1d1a16; color: #fff; font-size: 1.45rem; font-weight: 700; cursor: pointer; }
-  button:hover { background: #423c33; }
+  .main { display: block; margin-top: 1.5rem; padding: 1rem; border: 0; border-radius: .75rem; background: #1d1a16; color: #fff; font-size: 1.45rem; font-weight: 700; text-align: center; text-decoration: none; cursor: pointer; }
+  .main:hover { background: #423c33; }
+  .small { width: auto; margin: 0 .5rem .5rem 0; padding: .5rem 1rem; border: 2px solid #1d1a16; border-radius: .75rem; background: #fff; cursor: pointer; }
+  .small:hover { background: #fff3cc; }
+  #preview { display: block; max-width: 100%; max-height: 16rem; margin-top: 1rem; border: 2px solid #1d1a16; border-radius: .75rem; }
+  #share { margin-top: 1.5rem; }
+  [hidden] { display: none !important; }
+  .examples { margin-top: 1.75rem; }
+  .examples p { margin-bottom: .5rem; }
+  blockquote { margin: 0; padding: 1rem; border: 2px solid #1d1a16; border-radius: 1.25rem 1.25rem 1.25rem 0; white-space: pre-line; }
+  details { margin-top: 2rem; border-radius: 1.25rem; background: #fff3cc; }
+  summary { padding: 1rem 1.25rem; font-weight: 700; cursor: pointer; }
+  details ul { padding: 0 1.5rem 1rem 2.4rem; }
+  a { color: #0b4fa3; }
   :focus-visible { outline: 4px solid #0b63ce; outline-offset: 3px; }
   section { margin-bottom: 2.5rem; overflow-wrap: anywhere; }
   section h2, .error { padding: 1.5rem; border-radius: 1.25rem; background: var(--tone, #3d4a5c); color: #fff; }
@@ -61,7 +74,7 @@
   {% if error %}<section class="medium" role="alert"><p class="error">{{ error }}</p></section>{% endif %}
 
   {% if result %}
-  <section class="{{ result.risk }}" role="status">
+  <section class="{{ result.risk }}">
     <h2>{{ result.heading }}</h2>
     <h3>What to do next</h3>
     <p class="step">{{ result.next_step }}</p>
@@ -73,23 +86,113 @@
     <h3>What we noticed</h3>
     <ul>{% for flag in result.red_flags %}<li>{{ flag }}</li>{% endfor %}</ul>
     {% endif %}
+    {% if text %}
+    <h3>The message you checked</h3>
+    <blockquote>{{ text }}</blockquote>
+    {% endif %}
+    <button class="small" id="share" type="button" hidden>Send this result to someone I trust</button>
   </section>
-  {% endif %}
+  <a class="main" href="/">Check another message</a>
+  {% else %}
 
   <form method="post" enctype="multipart/form-data">
     <label for="message">Paste the message here</label>
     <textarea id="message" name="message" rows="6" maxlength="10000">{{ text }}</textarea>
-    <label for="screenshot">Or add a screenshot</label>
+    <label for="screenshot">Or add a screenshot (you can also paste one)</label>
     <input id="screenshot" name="screenshot" type="file" accept="image/png,image/jpeg,image/webp,image/gif">
-    <button>Check this message</button>
+    <img id="preview" alt="The screenshot you added" hidden>
+    <button class="main">Check this message</button>
   </form>
+  <div class="examples" hidden>
+    <p>Just looking? Try an example:</p>
+    <button class="small" type="button" data-text="USPS: Your package is on hold due to an unpaid $1.99 fee. Pay within 12 hours or it will be returned: usps-redelivery-fee.example/pay">Delivery fee</button>
+    <button class="small" type="button" data-text="Grandma, it's me. I lost my phone and this is my new number. I'm in trouble and need $800 in gift cards today. Please don't tell Mom.">Family emergency</button>
+    <button class="small" type="button" data-text="Hi Grandma, it's Emma. Are we still on for lunch on Sunday? I can bring dessert. Love you!">Lunch plans</button>
+  </div>
+  {% endif %}
+
+  <details>
+    <summary>Already clicked, replied or paid?</summary>
+    <ul>
+      <li><strong>You paid or shared card details:</strong> call your bank now, using the number on the back of your card.</li>
+      <li><strong>You bought gift cards:</strong> call the gift card company and keep the card and receipt.</li>
+      <li><strong>You shared a password:</strong> change it on the real website, and anywhere else you use it.</li>
+      <li><strong>Someone is controlling your computer:</strong> turn it off, then ask someone you trust to check it.</li>
+      <li><strong>In the United States:</strong> report it at <a href="https://reportfraud.ftc.gov">reportfraud.ftc.gov</a>. If you shared your Social Security number, go to <a href="https://www.identitytheft.gov">identitytheft.gov</a>.</li>
+    </ul>
+  </details>
   <p class="note">Messages are sent to an AI company, such as Anthropic, OpenAI or Google, to be checked. If you press play, the result is sent to ElevenLabs to be read aloud. Remove passwords and card numbers first. SecondLook can make mistakes.</p>
 </main>
 <script>
+{% if result %}
+  const share = document.querySelector("#share");
+  const text = {{ (["SecondLook checked a message for me.", result.heading, result.next_step] + result.red_flags) | join("\n\n") | tojson }};
+  share.hidden = !navigator.share && !navigator.clipboard;
+  share.addEventListener("click", async () => {
+    try {
+      if (navigator.share) return await navigator.share({ text });
+      await navigator.clipboard.writeText(text);
+      share.textContent = "Copied. Now paste it into a text or email.";
+    } catch (error) {
+      if (error.name !== "AbortError") share.textContent = "That did not work. Please show them this page.";
+    }
+  });
+{% else %}
+  const button = document.querySelector("form button"), label = button.textContent;
+  const message = document.querySelector("#message"), upload = document.querySelector("#screenshot"), preview = document.querySelector("#preview");
+
   // Checking takes a few seconds. pageshow restores the label after the Back button.
-  const button = document.querySelector("button"), label = button.textContent;
   document.querySelector("form").addEventListener("submit", () => { button.textContent = "Checking, please wait..."; });
   addEventListener("pageshow", () => { button.textContent = label; });
+
+  function setFile(file) {
+    const files = new DataTransfer();
+    files.items.add(file);
+    upload.files = files.files;
+  }
+
+  // Phone photos are often over the upload limit, so shrink big ones here.
+  async function showPicture() {
+    const file = upload.files[0];
+    preview.hidden = !file;
+    if (!file) return;
+    preview.src = URL.createObjectURL(file);
+    if (file.size < 1_000_000) return;
+    button.disabled = true;
+    try {
+      const picture = await createImageBitmap(file);
+      const scale = Math.min(1, 2000 / Math.max(picture.width, picture.height));
+      const canvas = document.createElement("canvas");
+      canvas.width = picture.width * scale;
+      canvas.height = picture.height * scale;
+      canvas.getContext("2d").drawImage(picture, 0, 0, canvas.width, canvas.height);
+      const blob = await new Promise(done => canvas.toBlob(done, "image/jpeg", .85));
+      if (blob && upload.files[0] === file) setFile(new File([blob], "screenshot.jpg", { type: "image/jpeg" }));
+    } catch {
+      // Not a readable picture: the server explains what to do.
+    } finally {
+      button.disabled = false;
+    }
+  }
+  upload.addEventListener("change", showPicture);
+  addEventListener("paste", event => {
+    const file = event.clipboardData.files[0];
+    if (!file || event.clipboardData.getData("text/plain")) return;
+    event.preventDefault();
+    setFile(file);
+    showPicture();
+  });
+
+  document.querySelector(".examples").hidden = false;
+  for (const example of document.querySelectorAll("[data-text]")) {
+    example.addEventListener("click", () => {
+      message.value = example.dataset.text;
+      upload.value = "";
+      showPicture();
+      button.focus();
+    });
+  }
+{% endif %}
 </script>
 </body>
 </html>

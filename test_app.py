@@ -26,6 +26,7 @@ class SecondLookTest(unittest.TestCase):
         page = self.post({"message": "pay now"}, return_value=fake_reply("high", ["<b>pay</b>"])).text
         self.assertIn("This looks like a scam", page)
         self.assertNotIn("<b>pay", page)
+        self.assertIn("The message you checked", page)
 
     def test_flags_override_no_risk(self):
         page = self.post({"message": "hi"}, return_value=fake_reply("none", ["Urgent tone"])).text

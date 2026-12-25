@@ -23,6 +23,11 @@ PROVIDERS = {
     "AQ.": ("https://generativelanguage.googleapis.com/v1beta/openai", "gemini-helium"),
     "sk-": ("https://api.openai.com/v1", "gpt-6-luna"),
 }
+SETUP = (
+    "Set API_KEY to a key from Anthropic, OpenAI, Gemini or OpenRouter, then start again. "
+    "For any other OpenAI-style service, also set API_URL and MODEL. "
+    "Optional: set ELEVENLABS_API_KEY to turn on reading aloud."
+)
 VOICE_URL = "https://api.elevenlabs.io/v1/text-to-speech/EXAVITQu4vr4xnSDxMaL"
 IMAGE_TYPES = {"image/png", "image/jpeg", "image/webp", "image/gif"}
 HEADINGS = {
@@ -76,7 +81,7 @@ def ask_other(key, prompt, image, media_type):
     url, model = next((p for prefix, p in PROVIDERS.items() if key.startswith(prefix)), (None, None))
     url, model = os.environ.get("API_URL") or url, os.environ.get("MODEL") or model
     if not url or not model:
-        raise RuntimeError("Set API_KEY. If the key is not recognised, also set API_URL and MODEL (see README).")
+        raise RuntimeError(SETUP)
     content = [{"type": "text", "text": prompt}]
     if image:
         content.append({"type": "image_url", "image_url": {"url": f"data:{media_type};base64,{image}"}})
@@ -166,4 +171,6 @@ def too_big(_):
 
 
 if __name__ == "__main__":
+    if not (os.environ.get("API_KEY") or os.environ.get("ANTHROPIC_API_KEY")):
+        raise SystemExit(SETUP)
     app.run()
