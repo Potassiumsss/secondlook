@@ -17,7 +17,10 @@
   .logo { display: inline-block; color: inherit; font-size: 1.7rem; font-weight: 700; text-decoration: none; }
   .logo svg { width: 1.45em; height: .72em; margin: 0 .04em; vertical-align: -.1em; }
   h1 { margin: 1.25rem 0 .5rem; font-size: 2.3rem; }
-  .glasses { display: none; }
+  header > :not(#look) { position: relative; }
+  #look { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  .glasses { display: block; width: 13rem; margin: 1.25rem auto 0; }
+  .checked .glasses, .checked #look { display: none; }
   main { padding: 1.75rem 1.5rem 2.5rem; }
   main > * { max-width: 42rem; margin-inline: auto; }
   label { display: block; margin-bottom: .5rem; font-weight: 700; }
@@ -27,6 +30,8 @@
   ::file-selector-button { margin-right: .75rem; padding: .4rem 1rem; border: 2px solid #1d1a16; border-radius: .5rem; background: #fff; color: inherit; font: inherit; cursor: pointer; }
   .main { display: block; margin-top: 1.5rem; padding: 1rem; border: 0; border-radius: .75rem; background: #1d1a16; color: #fff; font-size: 1.45rem; font-weight: 700; text-align: center; text-decoration: none; cursor: pointer; }
   .main:hover { background: #423c33; }
+  .main:active { transform: scale(.98); }
+  .tilt { transition: transform .2s ease-out; }
   .small { width: auto; margin: 0 .5rem .5rem 0; padding: .5rem 1rem; border: 2px solid #1d1a16; border-radius: .75rem; background: #fff; cursor: pointer; }
   .small:hover { background: #fff3cc; }
   #preview { display: block; max-width: 100%; max-height: 16rem; margin-top: 1rem; border: 2px solid #1d1a16; border-radius: .75rem; }
@@ -35,6 +40,18 @@
   .examples { margin-top: 1.75rem; }
   .examples p { margin-bottom: .5rem; }
   blockquote { margin: 0; padding: 1rem; border: 2px solid #1d1a16; border-radius: 1.25rem 1.25rem 1.25rem 0; white-space: pre-line; }
+  .spot { margin-top: 3rem; }
+  .spot h2 { margin-bottom: .5rem; font-size: 1.9rem; }
+  .scan { position: relative; margin: 1rem 0 1.25rem; border: 2px solid #1d1a16; border-radius: 1.25rem 1.25rem 1.25rem 0; overflow: hidden; }
+  .scan p { padding: 1.5rem; font-size: 1.45rem; overflow-wrap: anywhere; }
+  mark { background: #b3161b; color: #fff; }
+  .scan.on { cursor: none; touch-action: pan-y; }
+  .scan.on p:not(.zoom) mark { background: none; color: inherit; }
+  .scan .zoom { position: absolute; inset: 0; background: #fff3cc; clip-path: circle(3.4rem at var(--x) var(--y)); transform: scale(1.25); transform-origin: var(--x) var(--y); pointer-events: none; }
+  .scan i { position: absolute; left: -4.25rem; top: -4.25rem; width: 8.5rem; height: 8.5rem; border: 6px solid #1d1a16; border-radius: 50%; transform: translate(var(--x), var(--y)); pointer-events: none; }
+  .clues { padding: 0; list-style: none; }
+  .clues li { margin: 0 0 .25rem; padding: .5rem 1rem; border-radius: .75rem; transition: background-color .2s ease-out; }
+  .clues .found { background: #ffc933; }
   details { margin-top: 2rem; border-radius: 1.25rem; background: #fff3cc; }
   summary { padding: 1rem 1.25rem; font-weight: 700; cursor: pointer; }
   details ul { padding: 0 1.5rem 1rem 2.4rem; }
@@ -54,17 +71,19 @@
   .note { margin-top: 1.5rem; color: #575046; font-size: 1.1rem; }
   @media (min-width: 64rem) {
     body { display: grid; grid-template-columns: minmax(24rem, 2fr) 3fr; }
-    header { position: sticky; top: 0; height: 100vh; padding: 2.5rem 3rem; }
+    header { position: sticky; top: 0; display: flex; flex-direction: column; height: 100vh; padding: 2.5rem 3rem; }
     .logo { font-size: 2rem; }
-    h1 { margin-top: 16vh; font-size: 3.6rem; }
+    h1 { margin-top: 9vh; font-size: 3.6rem; }
     header p { font-size: 1.5rem; }
-    .glasses { display: block; position: absolute; left: -12%; bottom: -7%; width: 125%; }
+    .glasses { width: 95%; min-height: 0; margin: auto; }
+    .checked .glasses, .checked #look { display: block; }
     main { padding: 3rem; }
   }
 </style>
 </head>
 <body>
-<header>
+<header{% if result %} class="checked"{% endif %}>
+  <canvas id="look" aria-hidden="true"></canvas>
   <a class="logo" href="/" aria-label="SecondLook, start again">SecondL<svg viewBox="0 0 58 28" fill="none" stroke="currentColor" stroke-width="5" aria-hidden="true"><circle cx="14" cy="14" r="11"/><circle cx="44" cy="14" r="11"/><path d="M25 12q4-4 8 0"/></svg>k</a>
   <h1>Not sure about a message?</h1>
   <p>Take a moment. Let's look at it together.</p>
@@ -75,7 +94,7 @@
 
   {% if result %}
   <section class="{{ result.risk }}">
-    <h2>{{ result.heading }}</h2>
+    <h2 class="verdict tilt">{{ result.heading }}</h2>
     <h3>What to do next</h3>
     <p class="step">{{ result.next_step }}</p>
     {% if speech %}
@@ -105,9 +124,19 @@
   </form>
   <div class="examples" hidden>
     <p>Just looking? Try an example:</p>
-    <button class="small" type="button" data-text="USPS: Your package is on hold due to an unpaid $1.99 fee. Pay within 12 hours or it will be returned: usps-redelivery-fee.example/pay">Delivery fee</button>
-    <button class="small" type="button" data-text="Grandma, it's me. I lost my phone and this is my new number. I'm in trouble and need $800 in gift cards today. Please don't tell Mom.">Family emergency</button>
-    <button class="small" type="button" data-text="Hi Grandma, it's Emma. Are we still on for lunch on Sunday? I can bring dessert. Love you!">Lunch plans</button>
+    <button class="small tilt" type="button" data-text="USPS: Your package is on hold due to an unpaid $1.99 fee. Pay within 12 hours or it will be returned: usps-redelivery-fee.example/pay">Delivery fee</button>
+    <button class="small tilt" type="button" data-text="Grandma, it's me. I lost my phone and this is my new number. I'm in trouble and need $800 in gift cards today. Please don't tell Mom.">Family emergency</button>
+    <button class="small tilt" type="button" data-text="Hi Grandma, it's Emma. Are we still on for lunch on Sunday? I can bring dessert. Love you!">Lunch plans</button>
+  </div>
+  <div class="spot">
+    <h2>See what a second look finds</h2>
+    <p>Move the magnifier over this example text.</p>
+    <div class="scan"><p>USPS: Your package is on hold due to an <mark>unpaid $1.99 fee</mark>. Pay <mark>within 12 hours</mark> or it will be returned: <mark>usps-redelivery-fee.example/pay</mark></p></div>
+    <ul class="clues">
+      <li><strong>A small fee:</strong> it seems harmless, but they want your card number.</li>
+      <li><strong>A deadline:</strong> hurrying you leaves no time to think.</li>
+      <li><strong>A strange address:</strong> the real one is usps.com.</li>
+    </ul>
   </div>
   {% endif %}
 
@@ -194,5 +223,6 @@
   }
 {% endif %}
 </script>
+<script src="{{ url_for('static', filename='look.js') }}"></script>
 </body>
 </html>
