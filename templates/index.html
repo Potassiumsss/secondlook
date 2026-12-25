@@ -4,38 +4,75 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SecondLook</title>
+<link rel="icon" href="{{ url_for('static', filename='icon.svg') }}">
 <style>
-  body { font: 1.35rem/1.5 Georgia, serif; max-width: 42rem; margin: 0 auto; padding: 1.5rem; color: #1c2321; background: #fbf8f1; }
-  h1 { margin-bottom: 0; }
-  label { display: block; font-weight: bold; margin: 1.25rem 0 .4rem; }
-  textarea, input, button { font: inherit; width: 100%; box-sizing: border-box; }
-  textarea { padding: .75rem; border: 2px solid #56615d; border-radius: 6px; }
-  button { margin-top: 1.5rem; padding: .8rem; border: 0; border-radius: 6px; background: #174f43; color: #fff; font-weight: bold; cursor: pointer; }
-  :focus-visible { outline: 4px solid #c77700; outline-offset: 2px; }
-  section { margin: 1.5rem 0; padding: 1rem 1.25rem; border: 3px solid #56615d; border-radius: 6px; background: #fff; }
-  .high { border-color: #a31515; }
-  .medium { border-color: #a85b00; }
-  h2 { margin-top: 0; }
+  @font-face { font-family: Atkinson; src: url("{{ url_for('static', filename='atkinson-400.woff2') }}"); font-display: swap; }
+  @font-face { font-family: Atkinson; font-weight: 700; src: url("{{ url_for('static', filename='atkinson-700.woff2') }}"); font-display: swap; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 1.3rem/1.5 Atkinson, Verdana, sans-serif; color: #1d1a16; background: #fff; }
+  h1, h2, h3, p { margin: 0; }
+  h1, h2 { line-height: 1.1; letter-spacing: -.02em; text-wrap: balance; }
+  header { position: relative; overflow: hidden; padding: 1.25rem 1.5rem 1.75rem; background: #ffc933; }
+  .logo { display: inline-block; color: inherit; font-size: 1.7rem; font-weight: 700; text-decoration: none; }
+  .logo svg { width: 1.45em; height: .72em; margin: 0 .04em; vertical-align: -.1em; }
+  h1 { margin: 1.25rem 0 .5rem; font-size: 2.3rem; }
+  .glasses { display: none; }
+  main { padding: 1.75rem 1.5rem 2.5rem; }
+  main > * { max-width: 42rem; margin-inline: auto; }
+  label { display: block; margin-bottom: .5rem; font-weight: 700; }
+  textarea, input, button { width: 100%; font: inherit; color: inherit; }
+  textarea { display: block; margin-bottom: 1.5rem; padding: 1rem; border: 2px solid #1d1a16; border-radius: 1.25rem 1.25rem 1.25rem 0; background: #fff; resize: vertical; }
+  input { padding: .75rem; border: 2px dashed #6b6459; border-radius: .75rem; }
+  ::file-selector-button { margin-right: .75rem; padding: .4rem 1rem; border: 2px solid #1d1a16; border-radius: .5rem; background: #fff; color: inherit; font: inherit; cursor: pointer; }
+  button { margin-top: 1.5rem; padding: 1rem; border: 0; border-radius: .75rem; background: #1d1a16; color: #fff; font-size: 1.45rem; font-weight: 700; cursor: pointer; }
+  button:hover { background: #423c33; }
+  :focus-visible { outline: 4px solid #0b63ce; outline-offset: 3px; }
+  section { margin-bottom: 2.5rem; overflow-wrap: anywhere; }
+  section h2, .error { padding: 1.5rem; border-radius: 1.25rem; background: var(--tone, #3d4a5c); color: #fff; }
+  section h2 { margin-bottom: 1.5rem; font-size: 2.5rem; }
+  .high { --tone: #b3161b; }
+  .medium { --tone: #8a4b00; }
+  h3 { margin: 1.5rem 0 .4rem; font-size: 1.3rem; }
+  .step { font-size: 1.6rem; line-height: 1.4; }
+  ul { margin: 0; padding-left: 1.4rem; }
+  li { margin-bottom: .5rem; }
+  li::marker { color: var(--tone); }
+  audio { display: block; width: 100%; }
+  .note { margin-top: 1.5rem; color: #575046; font-size: 1.1rem; }
+  @media (min-width: 64rem) {
+    body { display: grid; grid-template-columns: minmax(24rem, 2fr) 3fr; }
+    header { position: sticky; top: 0; height: 100vh; padding: 2.5rem 3rem; }
+    .logo { font-size: 2rem; }
+    h1 { margin-top: 16vh; font-size: 3.6rem; }
+    header p { font-size: 1.5rem; }
+    .glasses { display: block; position: absolute; left: -12%; bottom: -7%; width: 125%; }
+    main { padding: 3rem; }
+  }
 </style>
 </head>
 <body>
+<header>
+  <a class="logo" href="/" aria-label="SecondLook, start again">SecondL<svg viewBox="0 0 58 28" fill="none" stroke="currentColor" stroke-width="5" aria-hidden="true"><circle cx="14" cy="14" r="11"/><circle cx="44" cy="14" r="11"/><path d="M25 12q4-4 8 0"/></svg>k</a>
+  <h1>Not sure about a message?</h1>
+  <p>Take a moment. Let's look at it together.</p>
+  <svg class="glasses" viewBox="0 0 58 28" fill="none" stroke="#1d1a16" stroke-width="2.5" aria-hidden="true"><g fill="#fff"><circle cx="14" cy="14" r="11"/><circle cx="44" cy="14" r="11"/></g><path d="M25 12q4-4 8 0"/></svg>
+</header>
 <main>
-  <h1>SecondLook</h1>
-  <p>Not sure about a message? Take a moment. Let's look at it together.</p>
-
-  {% if error %}<section class="medium" role="alert">{{ error }}</section>{% endif %}
+  {% if error %}<section class="medium" role="alert"><p class="error">{{ error }}</p></section>{% endif %}
 
   {% if result %}
   <section class="{{ result.risk }}" role="status">
     <h2>{{ result.heading }}</h2>
+    <h3>What to do next</h3>
+    <p class="step">{{ result.next_step }}</p>
+    {% if speech %}
+    <h3 id="listen">Listen to this</h3>
+    <audio controls preload="none" aria-labelledby="listen" src="{{ url_for('speech', t=speech) }}"></audio>
+    {% endif %}
     {% if result.red_flags %}
     <h3>What we noticed</h3>
     <ul>{% for flag in result.red_flags %}<li>{{ flag }}</li>{% endfor %}</ul>
-    {% else %}
-    <p>That does not prove it is safe. If you feel unsure, ask someone you trust.</p>
     {% endif %}
-    <h3>What to do next</h3>
-    <p>{{ result.next_step }}</p>
   </section>
   {% endif %}
 
@@ -46,7 +83,13 @@
     <input id="screenshot" name="screenshot" type="file" accept="image/png,image/jpeg,image/webp,image/gif">
     <button>Check this message</button>
   </form>
-  <p><small>Messages are sent to Anthropic's Claude to be checked. Remove passwords and card numbers first. SecondLook can make mistakes.</small></p>
+  <p class="note">Messages are sent to an AI company, such as Anthropic, OpenAI or Google, to be checked. If you press play, the result is sent to ElevenLabs to be read aloud. Remove passwords and card numbers first. SecondLook can make mistakes.</p>
 </main>
+<script>
+  // Checking takes a few seconds. pageshow restores the label after the Back button.
+  const button = document.querySelector("button"), label = button.textContent;
+  document.querySelector("form").addEventListener("submit", () => { button.textContent = "Checking, please wait..."; });
+  addEventListener("pageshow", () => { button.textContent = label; });
+</script>
 </body>
 </html>
